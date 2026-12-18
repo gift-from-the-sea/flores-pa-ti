@@ -7,12 +7,14 @@
 <title>Who needs flowers? ♡</title>
 <style>
 * { box-sizing:border-box; margin:0; padding:0; }
+
 html,body {
   width:100%;
   height:100%;
   overflow:hidden;
   background:#030306;
 }
+
 canvas {
   display:block;
   width:100%;
@@ -75,6 +77,7 @@ function resize() {
   ox = (innerWidth-W*scale)/2;
   oy = (innerHeight-H*scale)/2;
 }
+
 addEventListener("resize",resize);
 resize();
 
@@ -116,6 +119,7 @@ function addStem(grid,st,progress) {
   if(progress<=0) return;
 
   const steps=150;
+
   for(let i=0;i<=steps*progress;i++) {
     const t=i/steps;
     const p=curve(st,t);
@@ -142,8 +146,10 @@ function addLeaf(grid,anchor,side,progress,size) {
 
     for(let k=-1;k<=1;k++) {
       const offset=k*width;
+
       const x=anchor.x+
         center*Math.cos(angle)-offset*Math.sin(angle);
+
       const y=anchor.y+
         center*Math.sin(angle)+offset*Math.cos(angle);
 
@@ -158,32 +164,35 @@ function addLeaf(grid,anchor,side,progress,size) {
   }
 }
 
-// Forma individual de los seis pétalos del lirio.
-function lilyPetal(u,v,index,growth) {
-  if(u<0 || u>1.08) return false;
+// Pétalos del lirio.
+function petalShape(u,v,length,growth,index) {
+  if(u<0 || u>1.04) return false;
 
-  // Los tres pétalos traseros son más erguidos.
   const rear=index<3;
 
-  const length=rear?63:57;
-  const widthBase=rear?7.5:10.5;
+  const bend=rear
+    ? -5*Math.sin(Math.PI*u)*u
+    : 8*Math.sin(Math.PI*u)*u;
 
-  const bend=(rear?-7:9)*u*u;
-  const width=(2+widthBase*
-    Math.pow(Math.max(0,Math.sin(Math.PI*u)),.72));
+  const width=(rear?2+7*Math.pow(
+    Math.max(0,Math.sin(Math.PI*u)),.72
+  ):2+10*Math.pow(
+    Math.max(0,Math.sin(Math.PI*u)),.72
+  ))*growth;
 
-  return Math.abs(v-bend)<width*growth;
+  return Math.abs(v-bend)<width;
 }
 
 function addFlower(grid,f,progress) {
   if(progress<=0) return;
 
   const growth=smooth(progress);
-  const length=59*growth;
+  const length=51*growth;
+
   if(length<2) return;
 
   const color=colors[f.c];
-  const radius=75*f.s*growth+5;
+  const radius=59*f.s*growth+5;
 
   const minX=Math.floor((f.x-radius)/CW)*CW;
   const maxX=f.x+radius;
@@ -193,8 +202,12 @@ function addFlower(grid,f,progress) {
   const cos=Math.cos(f.r);
   const sin=Math.sin(f.r);
 
-  // Seis pétalos agrupados en dos planos,
-  // evitando la forma de estrella.
+  // Tres pétalos traseros y tres delanteros.
+  const angles=[
+    -2.35,-1.57,-.79,
+    .79,1.57,2.35
+  ];
+
   for(let y=minY;y<=maxY;y+=CH) {
     for(let x=minX;x<=maxX;x+=CW) {
 
@@ -211,20 +224,16 @@ function addFlower(grid,f,progress) {
 
       for(let i=0;i<6;i++) {
         const rear=i<3;
-
-        const angles=[
-          -2.35,-1.57,-.79,
-          .79,1.57,2.35
-        ];
+        const petalLength=(rear?57:51)*growth;
 
         const a=angles[i];
+
         const along=lx*Math.cos(a)+ly*Math.sin(a);
         const across=-lx*Math.sin(a)+ly*Math.cos(a);
 
-        const petalLength=rear?63:57;
-        const u=along/(petalLength*growth);
+        const u=along/petalLength;
 
-        if(lilyPetal(u,across,i,growth)) {
+        if(petalShape(u,across,petalLength,growth,i)) {
           found=true;
           petalIndex=i;
           bestU=u;
@@ -237,13 +246,12 @@ function addFlower(grid,f,progress) {
 
       let glyph="*";
 
-      if(Math.abs(bestV)<1.8) glyph="|";
-      else if(bestU>.78) glyph=["*","+","x"][petalIndex%3];
-      else if(Math.abs(bestV)>7) glyph=":";
+      if(Math.abs(bestV)<1.6) glyph="|";
+      else if(bestU>.72) glyph=["*","+","x"][petalIndex%3];
+      else if(Math.abs(bestV)>6) glyph=":";
       else glyph=["+","*","o"][petalIndex%3];
 
-      const shade=bestU>.8?"#f9c4dc":color;
-      put(grid,x,y,glyph,shade,4);
+      put(grid,x,y,glyph,color,4);
     }
   }
 
@@ -252,51 +260,51 @@ function addFlower(grid,f,progress) {
 
   // Centro del lirio.
   put(grid,cx,cy,"@","#f4d47d",8);
-  put(grid,cx-5,cy+3,".","#f5c76b",7);
-  put(grid,cx+5,cy+3,".","#f5c76b",7);
 
-  // Estambres largos que sobresalen de la flor.
+  // Estambres largos y sobresalientes.
   for(let i=0;i<5;i++) {
     const a=-2.3+i*.36;
-    const length2=(i===2?38:31)*growth;
+    const stamenLength=32*growth;
 
-    for(let j=1;j<=9*growth;j++) {
-      const u=j/9;
-      const x=cx+Math.cos(a)*length2*u;
-      const y=cy+Math.sin(a)*length2*u;
+    for(let j=1;j<=8*growth;j++) {
+      const u=j/8;
 
-      put(grid,x,y,j===9?"o":"-","#f4d47d",9);
+      const x=cx+Math.cos(a)*stamenLength*u;
+      const y=cy+Math.sin(a)*stamenLength*u;
+
+      put(grid,x,y,j>=8?"o":"-","#f4d47d",9);
     }
   }
 
-  // Anteras doradas.
+  // Anteras.
   for(let i=0;i<5;i++) {
     const a=-2.3+i*.36;
-    const length2=(i===2?38:31)*growth;
-    const x=cx+Math.cos(a)*length2;
-    const y=cy+Math.sin(a)*length2;
+    const x=cx+Math.cos(a)*32*growth;
+    const y=cy+Math.sin(a)*32*growth;
 
     put(grid,x,y,"*","#ffcf63",10);
   }
 
   // Pistilo central.
-  for(let j=1;j<=9*growth;j++) {
+  for(let j=1;j<=7*growth;j++) {
     put(grid,cx+1,cy-j*3,"|","#f7e3a0",9);
   }
 
-  put(grid,cx+1,cy-28*growth,"*","#fff0b5",10);
+  put(grid,cx+1,cy-23*growth,"*","#f7e3a0",10);
 }
 
 function draw(now) {
   const t=(now-start)/1000;
 
   ctx.setTransform(dpr,0,0,dpr,0,0);
+
   ctx.fillStyle="#030306";
-  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillRect(0,0,innerWidth,innerHeight);
 
   ctx.save();
-  ctx.translate(ox*dpr,oy*dpr);
-  ctx.scale(scale*dpr,scale*dpr);
+
+  ctx.translate(ox,oy);
+  ctx.scale(scale,scale);
 
   // Estrellas.
   ctx.font="10px monospace";
@@ -313,7 +321,7 @@ function draw(now) {
 
   ctx.globalAlpha=1;
 
-  // Encabezado.
+  // Encabezado original.
   ctx.textAlign="center";
   ctx.shadowColor="#dba5df";
   ctx.shadowBlur=13;
@@ -328,17 +336,18 @@ function draw(now) {
   ctx.font="10px Georgia";
   ctx.fillStyle="#c7a9d2";
   ctx.fillText("A LITTLE GARDEN MADE WITH LOVE",210,130);
+
   ctx.globalAlpha=1;
 
   const grid=makeGrid();
 
-  // Crecimiento de tallos.
+  // Tallos.
   flowers.forEach((f,i)=>{
     const progress=smooth((t-i*.07)/3.7);
     addStem(grid,stems[i],progress);
   });
 
-  // Crecimiento de hojas.
+  // Hojas.
   flowers.forEach((f,i)=>{
     for(let j=0;j<3;j++) {
       const anchor=curve(stems[i],.27+j*.19);
@@ -349,7 +358,7 @@ function draw(now) {
     }
   });
 
-  // Apertura de las flores.
+  // Flores.
   flowers.forEach((f,i)=>{
     const progress=(t-(4.2+i*.23))/1.6;
     addFlower(grid,f,progress);
@@ -384,12 +393,14 @@ function draw(now) {
   }
 
   ctx.globalAlpha=1;
+
   ctx.restore();
 
   requestAnimationFrame(draw);
 }
 
 requestAnimationFrame(draw);
+
 })();
 </script>
 </body>
