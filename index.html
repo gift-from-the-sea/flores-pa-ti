@@ -1,86 +1,335 @@
-import math, time, sys, shutil
 
-CHARS = ".,-~:;=!*#$@"
-PINK, WHITE, GREEN, ORANGE = 205, 225, 34, 208
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flowers made of code ♡</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#030306;
+}
+canvas {
+  width:100%;
+  height:100%;
+  display:block;
+}
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
 
-def petal(k, u, v):
-    """Superficie paramétrica de un pétalo (u: largo 0..1, v: ancho -1..1)."""
-    inner = k % 2
-    phi = k * math.pi / 3
-    L = 0.9 if inner else 1.0
-    w = 0.38 * max(0.0, math.sin(math.pi * u)) ** 0.8 * (1 - 0.35 * u)
-    r = L * u
-    y = 1.3 * u - 1.0 * u * u + (0.06 if inner else 0)  # sube y se curva hacia afuera
-    y += 0.25 * v * v * w                                 # bordes ligeramente hacia arriba
-    cx, cz = math.cos(phi), math.sin(phi)
-    return (r * cx - cz * v * w, y, r * cz + cx * v * w)
+<script>
+(() => {
+  const canvas = document.getElementById("screen");
+  const ctx = canvas.getContext("2d");
+  const art = document.createElement("canvas");
+  const ac = art.getContext("2d");
 
-def normal(f, u, v, e=1e-3):
-    p, a, b = f(u, v), f(u + e, v), f(u, v + e)
-    ax, ay, az = a[0]-p[0], a[1]-p[1], a[2]-p[2]
-    bx, by, bz = b[0]-p[0], b[1]-p[1], b[2]-p[2]
-    nx, ny, nz = ay*bz-az*by, az*bx-ax*bz, ax*by-ay*bx
-    m = math.sqrt(nx*nx + ny*ny + nz*nz) or 1
-    return nx/m, ny/m, nz/m
+  const BW = 420, BH = 800;
+  let W, H, DPR, scale, ox, oy;
+  let start = performance.now();
 
-# ---- Generar la nube de puntos una sola vez ----
-pts = []
-for k in range(6):
-    f = lambda u, v, k=k: petal(k, u, v)
-    col = WHITE if k % 2 else PINK
-    for i in range(1, 100):
-        u = i / 100
-        for j in range(51):
-            v = -1 + j / 25
-            pts.append((*f(u, v), *normal(f, u, v), col))
+  const colors = [
+    "#f5d34e", // amarillo
+    "#f28b35", // naranja
+    "#f4eee8", // blanco
+    "#ed4e9d", // fucsia
+    "#d8b991", // beige
+    "#a52b59", // guinda
+    "#b99ae9"  // lila
+  ];
 
-for i in range(120):                      # tallo
-    y = -2.2 + i * 2.2 / 120
-    for j in range(16):
-        a = j * math.tau / 16
-        pts.append((0.04*math.cos(a), y, 0.04*math.sin(a), math.cos(a), 0, math.sin(a), GREEN))
+  const flowers = [
+    {x:145,y:300,c:3,s:0.88,r:-0.2},
+    {x:270,y:280,c:0,s:0.90,r:0.12},
+    {x:205,y:365,c:2,s:0.98,r:0},
+    {x:85,y:405,c:1,s:0.79,r:-0.2},
+    {x:330,y:405,c:6,s:0.81,r:0.2},
+    {x:145,y:475,c:5,s:0.82,r:-0.1},
+    {x:270,y:475,c:4,s:0.84,r:0.1},
+    {x:205,y:220,c:6,s:0.69,r:0.05},
+    {x:48,y:490,c:0,s:0.60,r:-0.3},
+    {x:370,y:490,c:3,s:0.60,r:0.3},
+    {x:105,y:340,c:4,s:0.59,r:0.2}
+  ];
 
-for k in range(6):                        # estambres
-    phi = k * math.pi / 3 + math.pi / 6
-    for i in range(40):
-        t = i / 40
-        pts.append((0.45*t*math.cos(phi), 0.9*t, 0.45*t*math.sin(phi), 0, 1, 0, ORANGE))
-    for _ in range(8):                    # antera
-        pts.append((0.45*math.cos(phi), 0.92, 0.45*math.sin(phi), 0, 0.7, -0.7, ORANGE))
+  const stems = flowers.map((f,i) => ({
+    x1:210+(i-5)*2, y1:705,
+    x2:205+(f.x-210)*0.18, y2:600,
+    x3:f.x+(210-f.x)*0.12, y3:f.y+120,
+    x4:f.x, y4:f.y+8
+  }));
 
-# ---- Animación ----
-def main():
-    W, H = shutil.get_terminal_size((80, 40))
-    H -= 1
-    K2 = 5
-    K1 = H * K2 * 0.36
-    lx, ly, lz = 0, 0.7071, -0.7071       # luz desde arriba y hacia el espectador
-    sys.stdout.write("\x1b[2J\x1b[?25l")
-    A, B = 0.0, -0.35
-    try:
-        while True:
-            zbuf = [[0.0] * W for _ in range(H)]
-            out = [[" "] * W for _ in range(H)]
-            cA, sA, cB, sB = math.cos(A), math.sin(A), math.cos(B), math.sin(B)
-            for x, y, z, nx, ny, nz, col in pts:
-                y += 0.6
-                x1 = x*cA + z*sA;  z1 = -x*sA + z*cA
-                y2 = y*cB - z1*sB; z2 = y*sB + z1*cB
-                ooz = 1 / (z2 + K2)
-                xp = int(W/2 + 2*K1*ooz*x1)
-                yp = int(H/2 - K1*ooz*y2)
-                if 0 <= xp < W and 0 <= yp < H and ooz > zbuf[yp][xp]:
-                    zbuf[yp][xp] = ooz
-                    nx1 = nx*cA + nz*sA; nz1 = -nx*sA + nz*cA
-                    ny2 = ny*cB - nz1*sB; nz2 = ny*sB + nz1*cB
-                    lum = abs(nx1*lx + ny2*ly + nz2*lz)
-                    c = CHARS[min(len(CHARS)-1, int(lum * len(CHARS)))]
-                    out[yp][xp] = f"\x1b[38;5;{col}m{c}"
-            sys.stdout.write("\x1b[H" + "\n".join("".join(r) for r in out) + "\x1b[0m")
-            sys.stdout.flush()
-            A += 0.06
-            time.sleep(0.03)
-    except KeyboardInterrupt:
-        sys.stdout.write("\x1b[0m\x1b[?25h\n")
+  const glyphs = [" ", ".", ":", "+", "*", "o", "x", "%", "@", "#"];
 
-main()
+  function resize() {
+    W=innerWidth;
+    H=innerHeight;
+    DPR=Math.min(devicePixelRatio || 1,2);
+    canvas.width=W*DPR;
+    canvas.height=H*DPR;
+    scale=Math.min(W/BW,H/BH);
+    ox=(W-BW*scale)/2;
+    oy=(H-BH*scale)/2;
+  }
+
+  addEventListener("resize",resize);
+  resize();
+
+  function smooth(t) {
+    t=Math.max(0,Math.min(1,t));
+    return t*t*(3-2*t);
+  }
+
+  function curve(st,t) {
+    const u=1-t;
+    return {
+      x:u*u*u*st.x1+3*u*u*t*st.x2+3*u*t*t*st.x3+t*t*t*st.x4,
+      y:u*u*u*st.y1+3*u*u*t*st.y2+3*u*t*t*st.y3+t*t*t*st.y4
+    };
+  }
+
+  function stem(st,progress) {
+    if(progress<=0) return;
+    const steps=55;
+    const end=Math.floor(steps*progress);
+    ac.beginPath();
+
+    for(let i=0;i<=end;i++) {
+      const p=curve(st,i/steps);
+      if(i===0) ac.moveTo(p.x,p.y);
+      else ac.lineTo(p.x,p.y);
+    }
+
+    ac.strokeStyle="#65a66a";
+    ac.lineWidth=2.5;
+    ac.lineCap="round";
+    ac.stroke();
+  }
+
+  function leaf(x,y,angle,size,progress) {
+    if(progress<=0) return;
+    ac.save();
+    ac.translate(x,y);
+    ac.rotate(angle);
+    ac.scale(progress,progress);
+
+    ac.beginPath();
+    ac.moveTo(0,0);
+    ac.bezierCurveTo(size*.3,-size*.8,size*1.2,-size,size*1.65,-size*.2);
+    ac.bezierCurveTo(size*1.2,size*.1,size*.4,size*.18,0,0);
+    ac.fillStyle="#438b51";
+    ac.fill();
+
+    ac.beginPath();
+    ac.moveTo(0,0);
+    ac.quadraticCurveTo(size*.8,-size*.4,size*1.65,-size*.2);
+    ac.strokeStyle="#9bc77b";
+    ac.lineWidth=1;
+    ac.stroke();
+    ac.restore();
+  }
+
+  function petal(length,width,color,angle,open) {
+    ac.save();
+    ac.rotate(angle);
+    ac.scale(open,open);
+
+    ac.beginPath();
+    ac.moveTo(0,0);
+    ac.bezierCurveTo(-width,-length*.25,-width,-length*.8,0,-length);
+    ac.bezierCurveTo(width,-length*.8,width,-length*.25,0,0);
+    ac.fillStyle=color;
+    ac.fill();
+
+    ac.strokeStyle="rgba(255,255,255,.6)";
+    ac.lineWidth=1;
+    ac.stroke();
+
+    ac.beginPath();
+    ac.moveTo(0,-3);
+    ac.quadraticCurveTo(width*.15,-length*.55,0,-length*.9);
+    ac.strokeStyle="rgba(255,255,255,.45)";
+    ac.lineWidth=1;
+    ac.stroke();
+
+    ac.restore();
+  }
+
+  function flower(f,progress) {
+    if(progress<=0) return;
+
+    const open=smooth(progress);
+    const color=colors[f.c];
+
+    ac.save();
+    ac.translate(f.x,f.y);
+    ac.rotate(f.r);
+    ac.scale(f.s,f.s);
+
+    for(let i=0;i<6;i++) {
+      petal(
+        i%2===0 ? 49:43,
+        i%2===0 ? 19:17,
+        color,
+        i*Math.PI/3-Math.PI/2,
+        open
+      );
+    }
+
+    ac.beginPath();
+    ac.arc(0,0,5*open,0,Math.PI*2);
+    ac.fillStyle="#f5d47d";
+    ac.fill();
+
+    for(let i=0;i<5;i++) {
+      const a=-Math.PI/2+i*.9;
+      const x=Math.cos(a)*21*open;
+      const y=Math.sin(a)*21*open;
+
+      ac.beginPath();
+      ac.moveTo(0,0);
+      ac.lineTo(x,y);
+      ac.strokeStyle="#f7d98a";
+      ac.lineWidth=1.5;
+      ac.stroke();
+
+      ac.beginPath();
+      ac.arc(x,y,3*open,0,Math.PI*2);
+      ac.fillStyle="#ffe5a1";
+      ac.fill();
+    }
+
+    ac.restore();
+  }
+
+  function buildScene(t) {
+    ac.clearRect(0,0,BW,BH);
+
+    // Tallos: nacen desde abajo.
+    flowers.forEach((f,i)=>{
+      stem(stems[i],smooth((t-i*.09)/3));
+    });
+
+    // Hojas: aparecen después de los tallos.
+    flowers.forEach((f,i)=>{
+      for(let j=0;j<3;j++) {
+        const p=curve(stems[i],.27+j*.19);
+        const side=(i+j)%2===0 ? 1:-1;
+        const delay=2.2+i*.09+j*.16;
+
+        leaf(
+          p.x,p.y,
+          side*(.35+j*.12),
+          25+(i%3)*5,
+          smooth((t-delay)/.65)
+        );
+      }
+    });
+
+    // Flores: se abren una a una.
+    flowers.forEach((f,i)=>{
+      flower(f,(t-(3.8+i*.26))/1.4);
+    });
+
+    // Pequeños destellos.
+    for(let i=0;i<40;i++) {
+      const x=(i*97+31)%BW;
+      const y=(i*137+80)%BH;
+      const alpha=.2+.2*Math.sin(t*2+i);
+
+      ac.globalAlpha=Math.max(.08,alpha);
+      ac.fillStyle="#e7d6ff";
+      ac.fillRect(x,y,2,2);
+    }
+    ac.globalAlpha=1;
+  }
+
+  function drawASCII(t) {
+    const data=ac.getImageData(0,0,BW,BH).data;
+    const cell=7;
+    const reveal=smooth((t-0.1)/8.3);
+    const revealY=705-reveal*550;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,revealY,BW,BH-revealY);
+    ctx.clip();
+
+    ctx.font="7px monospace";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+
+    for(let y=150;y<BH;y+=cell) {
+      for(let x=0;x<BW;x+=cell) {
+        const index=(Math.floor(y)*BW+Math.floor(x))*4;
+        const r=data[index];
+        const g=data[index+1];
+        const b=data[index+2];
+        const a=data[index+3];
+
+        if(a<30) continue;
+
+        const brightness=(r+g+b)/765;
+        const level=Math.min(9,Math.floor(brightness*10));
+        const glyph=glyphs[level];
+
+        if(glyph===" ") continue;
+
+        ctx.fillStyle=`rgb(${r},${g},${b})`;
+        ctx.globalAlpha=.78+brightness*.22;
+        ctx.fillText(glyph,x,y);
+      }
+    }
+
+    ctx.globalAlpha=1;
+    ctx.restore();
+  }
+
+  function title(t) {
+    ctx.save();
+    ctx.textAlign="center";
+    ctx.globalAlpha=smooth(t/1.2);
+    ctx.shadowColor="#d9a5d8";
+    ctx.shadowBlur=14;
+    ctx.fillStyle="#f5eaf5";
+    ctx.font="italic 24px Georgia";
+    ctx.fillText("Who needs flowers",210,70);
+    ctx.fillText("when you can code them?",210,101);
+
+    ctx.shadowBlur=0;
+    ctx.fillStyle="#c5a9cf";
+    ctx.font="10px Georgia";
+    ctx.fillText("A LITTLE GARDEN MADE WITH LOVE",210,128);
+    ctx.restore();
+  }
+
+  function animate(now) {
+    const t=(now-start)/1000;
+
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.fillStyle="#030306";
+    ctx.fillRect(0,0,W,H);
+
+    ctx.save();
+    ctx.translate(ox,oy);
+    ctx.scale(scale,scale);
+
+    title(t);
+    buildScene(t);
+    drawASCII(t);
+
+    ctx.restore();
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
