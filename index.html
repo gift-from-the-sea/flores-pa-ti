@@ -1,18 +1,86 @@
 
-
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASCII Bouquet</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+
+  /* Imagen superior */
+  .titulo {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(72vw, 420px);
+    max-height: 16vh;
+    object-fit: contain;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* Imagen inferior con enlace */
+  .cancion {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(48vw, 230px);
+    max-height: 13vh;
+    object-fit: contain;
+    z-index: 10;
+    cursor: pointer;
+    transition: transform 0.25s ease, filter 0.25s ease;
+  }
+
+  .cancion:hover {
+    transform: translateX(-50%) scale(1.08);
+    filter: brightness(1.2);
+  }
+
+  @media (max-width: 600px) {
+    .titulo {
+      top: 12px;
+      width: 78vw;
+    }
+
+    .cancion {
+      bottom: 12px;
+      width: min(55vw, 190px);
+    }
+  }
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="ASCII animation: a bouquet of colorful flowers grows, blooms, then turns into butterflies that fly away. Move the pointer to blow wind. Double-click or press R to replay."></canvas>
+
+<img class="titulo" src="titulo.png" alt="Título">
+
+<canvas id="c" role="img" aria-label="Animación ASCII de un ramo de flores que se transforma en mariposas."></canvas>
+
+<a
+  href="https://open.spotify.com/track/1HMQmOWrkieKYWlFsjUP3D?si=fZelJLjQSKG2npTQH2QmeQ&utm_source=copy-link&sci=spotify%3Acard-config%3A0pdeE4s94BLSLc11TdbpeQ"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Escuchar canción en Spotify"
+>
+  <img class="cancion" src="cancion.png" alt="Escuchar canción">
+</a>
+
 <script>
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
@@ -28,7 +96,6 @@ const RAMP = ' .,:;-~=+*xoO#%@';
 const SS = 2, N = 33, TAU = Math.PI * 2;
 const STOPS = [0, 0.3, 0.68, 1];
 
-// Tonos florales para los capullos
 const BUD = [
   [75, 10, 35],
   [145, 45, 85],
@@ -36,7 +103,6 @@ const BUD = [
   [245, 185, 205]
 ];
 
-// Paleta floral: amarillo, naranja, borgoña, lila y rosa
 const PAL = {
   yellow: {
     s: [[155, 95, 5], [225, 165, 15], [245, 205, 65], [255, 235, 145]],
@@ -70,7 +136,6 @@ const TYPES = {
 
 const MIX = ['lily', 'lily', 'lily', 'daisy', 'daisy', 'daisy', 'poppy', 'poppy', 'star', 'star', 'star', 'ranun', 'ranun', 'ranun'];
 
-// butterfly part per petal slot
 const SLOT = [
   { body: true, L: 0.34, w: 0.06, a: -Math.PI / 2 },
   { upper: true, mir: 1 },
@@ -136,7 +201,6 @@ function makePetals(type, r) {
   return ps;
 }
 
-// layout in u units from base
 function build() {
   const r = mulberry32(seed);
   stems = []; flowers = []; skirt = []; sprigs = [];
@@ -213,7 +277,6 @@ function build() {
     });
   }
 
-  // baby's breath fillers in the floral palette
   const FLORET = [
     [255, 255, 255],
     [220, 205, 240],
@@ -289,7 +352,6 @@ function bezD(c, s) {
 const recede = t => ease(clamp((t - T_END) / 2.5));
 const stemG = (st, t) => ease(clamp((t - st.t0) / st.dur)) * (1 - recede(t));
 
-// wind gusts + pointer push, spring per stem
 function updateSprings(t, dt) {
   wind = Math.sin(t * 0.6) + 0.5 * Math.sin(t * 1.37 + 1) + 0.25 * Math.sin(t * 2.9 + 2);
   const R = 26 * u;
@@ -400,7 +462,6 @@ function drawStem(st, t) {
     prev = p;
   }
 
-  // glowing growth tip
   if (g < 0.99 && recede(t) === 0) {
     o.fillStyle = 'rgb(220,255,190)';
     o.beginPath(); o.arc(prev.x, prev.y, u * 0.8, 0, TAU); o.fill();
@@ -477,7 +538,6 @@ function drawRibbon(t) {
   o.restore();
 }
 
-// N outline points, root to tip to root
 function petalPts(L, w, pa, pb, ruf, rph, curl, cx, cy, a, out) {
   const ca = Math.cos(a), sa = Math.sin(a);
   for (let j = 0; j < N; j++) {
@@ -502,7 +562,6 @@ function wingPts(upper, R, wg, out) {
   }
 }
 
-// flatten along axis to fake tilt
 function squash(P, cx, cy, ca, sa, k) {
   for (let j = 0; j < N; j++) {
     const dx = P[j * 2] - cx, dy = P[j * 2 + 1] - cy;
@@ -533,7 +592,6 @@ function dot(x, y, r, col) {
   o.beginPath(); o.arc(x, y, r, 0, TAU); o.fill();
 }
 
-// flower heart in local frame, axis +x
 function drawCenter(f, S, t) {
   if (f.type === 'lily') {
     o.lineWidth = S * 0.03;
@@ -655,7 +713,6 @@ function drawFlower(f, t, dt) {
 
   dot(tip.x, tip.y, u * 0.9, 'rgb(85,155,60)');
 
-  // petals: bud -> open flower
   let openSum = 0;
 
   f.petals.forEach((p, i) => {
@@ -674,7 +731,6 @@ function drawFlower(f, t, dt) {
   const openAvg = openSum / P;
   if (!f.burst && openAvg > 0.97) { f.burst = true; burst(f, cx, cy, S); }
 
-  // morph toward butterfly
   let gx = cx, gy = cy, R = S, ang = axis + Math.PI / 2, fl = 1;
 
   if (m > 0) {
@@ -740,7 +796,6 @@ function drawFlower(f, t, dt) {
     fillPoly(p.pts);
   }
 
-  // heart + lily freckles
   const ha = clamp(openAvg * 1.5 - 0.5) * clamp(1 - m * 2.5);
 
   if (ha > 0) {
@@ -779,7 +834,6 @@ function draw(t, dt) {
   updateParts(t, dt);
 }
 
-// vector frame -> ASCII cells
 function render(t) {
   const img = o.getImageData(0, 0, off.width, off.height).data;
   const ow = off.width, n = SS * SS, groups = new Map(), gd = cellImg.data;
@@ -817,7 +871,6 @@ function render(t) {
   ctx.font = font;
   ctx.textBaseline = 'top';
 
-  // batch same-color row runs per fillText
   for (const [key, arr] of groups) {
     ctx.fillStyle = `rgb(${((key >> 8) << 4) + 8},${((key >> 4 & 15) << 4) + 8},${((key & 15) << 4) + 8})`;
     let s = '', sx = 0, py = -1, lx = -9;
@@ -835,7 +888,6 @@ function render(t) {
     if (s) ctx.fillText(s, sx * cw, py * ch);
   }
 
-  // phosphor glow from cell colors
   ccx.putImageData(cellImg, 0, 0);
   gctx.clearRect(0, 0, gcv.width, gcv.height);
   gctx.drawImage(ccv, 0, 0, gcv.width, gcv.height);
