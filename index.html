@@ -23,12 +23,17 @@ svg{width:100vw;height:100vh;display:block}
  text-align:center;color:#cdb8c7;
  font-size:13px;letter-spacing:4px;
 }
-.flower{transform-box:fill-box;transform-origin:center;
- animation:bloom 1.5s backwards}
-@keyframes bloom{
- from{opacity:0;transform:scale(.02) rotate(-25deg)}
- to{opacity:1;transform:scale(1) rotate(0)}
+
+.flower {
+  opacity: 0;
+  animation: bloom 1.5s ease-out forwards;
 }
+
+@keyframes bloom {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .stem{
  fill:none;stroke:#477d42;stroke-width:4;
  stroke-linecap:round;stroke-dasharray:500;
