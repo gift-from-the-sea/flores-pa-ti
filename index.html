@@ -3,288 +3,411 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Seven Lilies for You ♡</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A bouquet for you ♡</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#030308;color:white;
- overflow:hidden;font-family:Georgia,serif;
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #030306;
 }
-svg{width:100vw;height:100vh;display:block}
-.title{
- position:absolute;top:5%;width:100%;
- text-align:center;font-size:clamp(19px,4vw,34px);
- color:#fff0dc;font-style:italic;
- text-shadow:0 0 18px #e9b9ca;
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.subtitle{
- position:absolute;top:13%;width:100%;
- text-align:center;color:#cdb8c7;
- font-size:13px;letter-spacing:4px;
-}
-
-.flower {
-  opacity: 0;
-  animation: bloom 1.5s ease-out forwards;
-}
-
-@keyframes bloom {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.stem{
- fill:none;stroke:#477d42;stroke-width:4;
- stroke-linecap:round;stroke-dasharray:500;
- stroke-dashoffset:500;
- animation:grow 3s ease-out forwards;
-}
-@keyframes grow{to{stroke-dashoffset:0}}
-.leaf{
- fill:#367b45;stroke:#70a15a;stroke-width:1;
- transform-box:fill-box;transform-origin:center;
- animation:leaf 1.2s backwards;
-}
-@keyframes leaf{
- from{opacity:0;transform:scale(0)}
- to{opacity:1;transform:scale(1)}
-}
-.star{animation:twinkle 2.5s infinite alternate}
-@keyframes twinkle{from{opacity:.15}to{opacity:.9}}
 </style>
 </head>
 <body>
-
-<div class="title">A little bouquet for you ♡</div>
-<div class="subtitle">MADE WITH LOVE</div>
-
-<svg viewBox="0 0 900 750" preserveAspectRatio="xMidYMid meet">
-<defs>
- <radialGradient id="yellow">
-  <stop stop-color="#fff5a5"/>
-  <stop offset=".5" stop-color="#f8d63b"/>
-  <stop offset="1" stop-color="#c58b12"/>
- </radialGradient>
- <radialGradient id="orange">
-  <stop stop-color="#ffe2a0"/>
-  <stop offset=".5" stop-color="#ff963c"/>
-  <stop offset="1" stop-color="#d44c16"/>
- </radialGradient>
- <radialGradient id="white">
-  <stop stop-color="white"/>
-  <stop offset=".7" stop-color="#fff4dc"/>
-  <stop offset="1" stop-color="#d9c9bd"/>
- </radialGradient>
- <radialGradient id="pink">
-  <stop stop-color="#ffc0e0"/>
-  <stop offset=".5" stop-color="#f00082"/>
-  <stop offset="1" stop-color="#8c064c"/>
- </radialGradient>
- <radialGradient id="beige">
-  <stop stop-color="#fff0d9"/>
-  <stop offset=".5" stop-color="#ddc19e"/>
-  <stop offset="1" stop-color="#a98568"/>
- </radialGradient>
- <radialGradient id="wine">
-  <stop stop-color="#d97991"/>
-  <stop offset=".5" stop-color="#831d3d"/>
-  <stop offset="1" stop-color="#400b24"/>
- </radialGradient>
- <radialGradient id="lilac">
-  <stop stop-color="#f0d8ff"/>
-  <stop offset=".5" stop-color="#b996df"/>
-  <stop offset="1" stop-color="#71509c"/>
- </radialGradient>
- <radialGradient id="center">
-  <stop stop-color="#fff2a1"/>
-  <stop offset="1" stop-color="#b77c22"/>
- </radialGradient>
- <filter id="glow">
-  <feGaussianBlur stdDeviation="5"/>
- </filter>
-</defs>
-
-<!-- Estrellas -->
-<g fill="#ffe9c4">
- <circle class="star" cx="100" cy="150" r="2"/>
- <circle class="star" cx="210" cy="230" r="1.5"/>
- <circle class="star" cx="740" cy="155" r="2"/>
- <circle class="star" cx="820" cy="280" r="1.5"/>
- <circle class="star" cx="620" cy="90" r="2"/>
- <circle class="star" cx="340" cy="120" r="1"/>
- <circle class="star" cx="80" cy="400" r="1.5"/>
- <circle class="star" cx="790" cy="450" r="2"/>
- <circle class="star" cx="450" cy="180" r="1.5"/>
- <circle class="star" cx="560" cy="240" r="1"/>
-</g>
-
-<g id="bouquet"></g>
-</svg>
+<canvas id="garden"></canvas>
 
 <script>
-const svgNS="http://www.w3.org/2000/svg";
-const bouquet=document.getElementById("bouquet");
+(() => {
+  const canvas = document.getElementById("garden");
+  const ctx = canvas.getContext("2d");
 
-const colors=[
- {g:"yellow",c:"#f3d14c"},
- {g:"orange",c:"#f58b35"},
- {g:"white",c:"#fff6e7"},
- {g:"pink",c:"#ed1685"},
- {g:"beige",c:"#d6b48d"},
- {g:"wine",c:"#791c3c"},
- {g:"lilac",c:"#b99ad9"}
-];
+  let W, H, dpr, scale, ox, oy;
+  let start = performance.now();
 
-// Posiciones de las flores: forma de ramo
-const flowers=[
- [450,260,1.05,3],[340,285,.88,2],[560,285,.88,1],
- [245,355,.82,4],[390,365,.92,0],[510,365,.92,6],
- [655,355,.82,5],[300,455,.80,1],[440,455,.9,3],
- [580,455,.82,2],[370,520,.73,5],[500,520,.73,4],
- [190,440,.65,6],[710,440,.65,0]
-];
+  const DESIGN_W = 420;
+  const DESIGN_H = 800;
 
-function el(tag,attrs,parent){
- const e=document.createElementNS(svgNS,tag);
- Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
- parent.appendChild(e);
- return e;
-}
+  const palette = [
+    { name: "amarillo", color: "#f5d34e", light: "#fff1a0", dark: "#c18b20" },
+    { name: "naranja", color: "#f28b35", light: "#ffc078", dark: "#b94b23" },
+    { name: "blanco", color: "#f4eee8", light: "#ffffff", dark: "#c9b9c9" },
+    { name: "fucsia", color: "#ed4e9d", light: "#ffadd4", dark: "#a92769" },
+    { name: "beige", color: "#d8b991", light: "#f6dfbd", dark: "#a9825d" },
+    { name: "guinda", color: "#8e234e", light: "#d85c83", dark: "#50152f" },
+    { name: "lila", color: "#ae8bdc", light: "#e0c8ff", dark: "#7152a5" }
+  ];
 
-function makeFlower(x,y,scale,color,index){
- const g=el("g",{
-  transform:`translate(${x} ${y}) scale(${scale})`,
-  class:"flower",
-  style:`animation-delay:${3+index*.22}s`
- },bouquet);
+  // Cada flor tiene una posición, tamaño y color propios.
+  const flowers = [
+    { x: 145, y: 285, s: 0.82, c: 3, r: -0.20 },
+    { x: 265, y: 270, s: 0.86, c: 0, r: 0.15 },
+    { x: 205, y: 350, s: 0.92, c: 2, r: 0.02 },
+    { x: 85,  y: 385, s: 0.77, c: 1, r: -0.25 },
+    { x: 330, y: 385, s: 0.78, c: 6, r: 0.20 },
+    { x: 150, y: 455, s: 0.76, c: 5, r: -0.10 },
+    { x: 265, y: 455, s: 0.80, c: 4, r: 0.12 },
+    { x: 205, y: 235, s: 0.66, c: 6, r: 0.08 },
+    { x: 45,  y: 475, s: 0.58, c: 0, r: -0.35 },
+    { x: 370, y: 475, s: 0.58, c: 3, r: 0.30 },
+    { x: 105, y: 325, s: 0.55, c: 4, r: 0.22 }
+  ];
 
- // Halo
- el("circle",{cx:0,cy:0,r:34,fill:color.c,
-  opacity:.13,filter:"url(#glow)"},g);
+  const stars = Array.from({length: 90}, () => ({
+    x: Math.random() * DESIGN_W,
+    y: Math.random() * DESIGN_H,
+    r: Math.random() * 1.5 + 0.3,
+    phase: Math.random() * Math.PI * 2
+  }));
 
- // Seis pétalos de lily
- for(let i=0;i<6;i++){
-  const angle=i*60;
-  const len=i%2===0?57:48;
-  const width=i%2===0?17:14;
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  const d=`M 0 0
-   C ${-width} ${-len*.3}, ${-width*1.5} ${-len*.78}, 0 ${-len}
-   C ${width*1.5} ${-len*.78}, ${width} ${-len*.3}, 0 0 Z`;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
 
-  const petal=el("path",{
-   d,transform:`rotate(${angle})`,
-   fill:`url(#${color.g})`,
-   stroke:color.c, "stroke-width":.8
-  },g);
+    scale = Math.min(W / DESIGN_W, H / DESIGN_H);
+    ox = (W - DESIGN_W * scale) / 2;
+    oy = (H - DESIGN_H * scale) / 2;
 
-  // Venas de los pétalos
-  el("path",{
-   d:`M0 -5 Q 2 -${len*.48} 0 -${len*.87}`,
-   transform:`rotate(${angle})`,
-   fill:"none",stroke:"#ffffff",
-   opacity:.32,"stroke-width":1
-  },g);
- }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 
- // Centro de la flor
- el("circle",{cx:0,cy:0,r:6,fill:"url(#center)"},g);
+  window.addEventListener("resize", resize);
+  resize();
 
- // Estambres
- for(let i=0;i<5;i++){
-  const a=(i*72-90)*Math.PI/180;
-  const x2=Math.cos(a)*23;
-  const y2=Math.sin(a)*23;
+  function smooth(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  }
 
-  el("path",{
-   d:`M0 0 Q ${x2*.5-3} ${y2*.5} ${x2} ${y2}`,
-   fill:"none",stroke:"#d7a04a",
-   "stroke-width":2
-  },g);
+  function pointOnStem(stem, t) {
+    const mt = 1 - t;
+    return {
+      x: mt*mt*mt*stem.x1 + 3*mt*mt*t*stem.x2 +
+         3*mt*t*t*stem.x3 + t*t*t*stem.x4,
+      y: mt*mt*mt*stem.y1 + 3*mt*mt*t*stem.y2 +
+         3*mt*t*t*stem.y3 + t*t*t*stem.y4
+    };
+  }
 
-  el("ellipse",{
-   cx:x2,cy:y2,rx:3,ry:4,
-   fill:"#e9b34b",
-   transform:`rotate(${i*20} ${x2} ${y2})`
-  },g);
- }
+  function drawStem(stem, progress) {
+    if (progress <= 0) return;
 
- return g;
-}
+    const steps = 45;
+    const end = Math.floor(steps * Math.min(progress, 1));
 
-function makeStem(x,y,index){
- const baseX=450+(x-450)*.28;
- const baseY=685;
+    ctx.beginPath();
+    for (let i = 0; i <= end; i++) {
+      const p = pointOnStem(stem, i / steps);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
 
- // Tallo
- const d=`M ${baseX} ${baseY}
- C ${baseX-15} ${baseY-100},
- ${x+20} ${y+100},
- ${x} ${y+45}`;
+    ctx.strokeStyle = "#477b50";
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#6ba76b";
+    ctx.shadowBlur = 5;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
 
- el("path",{
-  d,class:"stem",
-  style:`animation-delay:${index*.12}s`
- },bouquet);
+  function drawLeaf(x, y, angle, size, progress) {
+    if (progress <= 0) return;
 
- // Hojas laterales
- for(let j=0;j<3;j++){
-  const t=.28+j*.19;
-  const lx=baseX+(x-baseX)*t;
-  const ly=baseY+(y+45-baseY)*t;
-  const side=(j%2===0)?1:-1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(progress, progress);
 
-  const leaf=el("path",{
-   d:`M${lx} ${ly}
-   Q${lx+side*28} ${ly-42}
-   ${lx+side*48} ${ly-24}
-   Q${lx+side*25} ${ly+5}
-   ${lx} ${ly}`,
-   class:"leaf",
-   style:`animation-delay:${1+index*.12+j*.15}s`
-  },bouquet);
- }
-}
+    const grad = ctx.createLinearGradient(0, -size, 0, size);
+    grad.addColorStop(0, "#8cbd78");
+    grad.addColorStop(0.5, "#3d824b");
+    grad.addColorStop(1, "#204e35");
 
-// Dibujar primero los tallos
-flowers.forEach((f,i)=>makeStem(f[0],f[1],i));
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(size * 0.35, -size * 0.75,
+                      size * 1.15, -size * 0.95,
+                      size * 1.65, -size * 0.25);
+    ctx.bezierCurveTo(size * 1.15, size * 0.1,
+                      size * 0.45, size * 0.16, 0, 0);
+    ctx.fillStyle = grad;
+    ctx.fill();
 
-// Después abrir las flores
-flowers.forEach((f,i)=>{
- makeFlower(f[0],f[1],f[2],colors[f[3]],i);
-});
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(size * 0.8, -size * 0.42,
+                         size * 1.65, -size * 0.25);
+    ctx.strokeStyle = "rgba(190,225,155,.65)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
 
-// Envoltura del ramo
-const wrap=el("g",{},bouquet);
-el("path",{
- d:"M345 590 Q450 635 555 590 L510 735 Q450 720 390 735 Z",
- fill:"#b78b9c",opacity:.8,stroke:"#e5c4cf",
- "stroke-width":2
-},wrap);
-el("path",{
- d:"M345 590 Q450 635 555 590 L510 735 Q450 720 390 735 Z",
- fill:"none",stroke:"#f4d9e0",
- "stroke-width":1.5
-},wrap);
+    ctx.restore();
+  }
 
-// Moño
+  function drawPetal(color, angle, length, width, openness, index) {
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.scale(openness, openness);
 
-el("path",{
- d:"M450 650 Q400 615 375 650 Q395 680 450 655 Q500 615 525 650 Q500 680 450 655",
- fill:"#d88aa7",
- stroke:"#f5c7d6",
- "stroke-width":2
-},wrap);
+    const grad = ctx.createLinearGradient(0, -length, 0, length * 0.2);
+    grad.addColorStop(0, color.light);
+    grad.addColorStop(0.48, color.color);
+    grad.addColorStop(1, color.dark);
 
-el("circle",{
- cx:450,
- cy:653,
- r:9,
- fill:"#f5c7d6"
-},wrap);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(
+      -width * 0.8, -length * 0.25,
+      -width * 0.95, -length * 0.82,
+      0, -length
+    );
+    ctx.bezierCurveTo(
+      width * 0.95, -length * 0.82,
+      width * 0.8, -length * 0.25,
+      0, 0
+    );
+    ctx.fillStyle = grad;
+    ctx.fill();
 
+    ctx.strokeStyle = "rgba(255,240,245,.32)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
 
+    // Venas suaves dentro de cada pétalo.
+    ctx.beginPath();
+    ctx.moveTo(0, -3);
+    ctx.quadraticCurveTo(
+      index % 2 ? width * 0.16 : -width * 0.16,
+      -length * 0.5,
+      0, -length * 0.91
+    );
+    ctx.strokeStyle = "rgba(255,235,235,.36)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawFlower(flower, progress) {
+    if (progress <= 0) return;
+
+    const color = palette[flower.c];
+    const bloom = smooth(progress);
+
+    ctx.save();
+    ctx.translate(flower.x, flower.y);
+    ctx.rotate(flower.r);
+
+    // Seis pétalos largos y puntiagudos, como un lirio.
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI * 2 / 6) * i - Math.PI / 2;
+      const length = i % 2 === 0 ? 48 : 43;
+      const width = i % 2 === 0 ? 19 : 17;
+      drawPetal(color, angle, length, width, bloom, i);
+    }
+
+    // Centro de la flor.
+    ctx.beginPath();
+    ctx.arc(0, 0, 5 * bloom, 0, Math.PI * 2);
+    ctx.fillStyle = "#d9a94d";
+    ctx.fill();
+
+    // Estambres.
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * 0.9;
+      const sx = Math.cos(a) * 5 * bloom;
+      const sy = Math.sin(a) * 5 * bloom;
+      const ex = Math.cos(a) * 20 * bloom;
+      const ey = Math.sin(a) * 20 * bloom;
+
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(ex * 0.65, ey * 0.65 - 2, ex, ey);
+      ctx.strokeStyle = "#e9c36d";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 3 * bloom, 2 * bloom, a, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8d77e";
+      ctx.fill();
+    }
+
+    // Pequeñas motitas de color en los pétalos.
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4;
+      const radius = (10 + (i % 4) * 5) * bloom;
+      const px = Math.cos(a) * radius;
+      const py = Math.sin(a) * radius;
+
+      ctx.beginPath();
+      ctx.arc(px, py, 0.8 * bloom, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,240,220,.65)";
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  const stems = flowers.map((f, i) => ({
+    x1: 210 + (i - 5) * 1.8,
+    y1: 690,
+    x2: 205 + (f.x - 210) * 0.18,
+    y2: 590,
+    x3: f.x + (210 - f.x) * 0.12,
+    y3: f.y + 120,
+    x4: f.x,
+    y4: f.y + 10
+  }));
+
+  function drawStars(time) {
+    for (const star of stars) {
+      const twinkle = 0.25 + (Math.sin(time * 0.0015 + star.phase) + 1) * 0.3;
+      ctx.globalAlpha = twinkle;
+      ctx.fillStyle = "#e8d9ff";
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawLeaves(time) {
+    flowers.forEach((f, i) => {
+      const stem = stems[i];
+      for (let j = 0; j < 3; j++) {
+        const t = 0.25 + j * 0.19 + (i % 3) * 0.025;
+        const p = pointOnStem(stem, t);
+        const side = (j + i) % 2 === 0 ? 1 : -1;
+        const delay = 2.1 + i * 0.11 + j * 0.16;
+        const progress = smooth((time - delay) / 0.65);
+
+        drawLeaf(
+          p.x, p.y,
+          side * (0.35 + j * 0.12),
+          24 + (i % 3) * 5,
+          progress
+        );
+      }
+    });
+  }
+
+  function drawRibbon(time) {
+    const p = smooth((time - 3.1) / 0.8);
+    if (!p) return;
+
+    ctx.save();
+    ctx.globalAlpha = p;
+    ctx.translate(210, 670);
+
+    ctx.strokeStyle = "#d7a0bb";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-28, -20, -46, -5, -33, 12);
+    ctx.bezierCurveTo(-22, 22, -10, 10, 0, 0);
+    ctx.bezierCurveTo(25, -22, 48, -7, 34, 12);
+    ctx.bezierCurveTo(23, 22, 10, 10, 0, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-3, 5);
+    ctx.lineTo(-16, 38);
+    ctx.moveTo(3, 5);
+    ctx.lineTo(18, 37);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawTitle(time) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.globalAlpha = smooth(time / 1.2);
+
+    ctx.fillStyle = "#f4eaf1";
+    ctx.shadowColor = "#d8a6d5";
+    ctx.shadowBlur = 14;
+    ctx.font = "italic 25px Georgia, serif";
+    ctx.fillText("Who needs flowers", 210, 76);
+    ctx.fillText("when you can code them?", 210, 108);
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#c6a9c9";
+    ctx.font = "10px Georgia, serif";
+    ctx.letterSpacing = "4px";
+    ctx.fillText("A LITTLE GARDEN MADE WITH LOVE", 210, 135);
+    ctx.restore();
+  }
+
+  function render(now) {
+    const time = (now - start) / 1000;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#030306";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    drawStars(now);
+    drawTitle(time);
+
+    // Primera etapa: los tallos crecen desde la base.
+    flowers.forEach((f, i) => {
+      const progress = smooth((time - i * 0.10) / 2.7);
+      drawStem(stems[i], progress);
+    });
+
+    // Segunda etapa: aparecen las hojas.
+    drawLeaves(time);
+
+    // Tercera etapa: las flores se abren una por una.
+    flowers.forEach((flower, i) => {
+      const delay = 3.6 + i * 0.25;
+      const progress = (time - delay) / 1.25;
+      drawFlower(flower, progress);
+    });
+
+    drawRibbon(time);
+
+    // Destellos alrededor del ramo.
+    if (time > 5) {
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.399;
+        const radius = 90 + (i % 5) * 13;
+        const x = 210 + Math.cos(a + now * 0.00012) * radius;
+        const y = 420 + Math.sin(a + now * 0.00012) * radius * 1.2;
+
+        ctx.globalAlpha = 0.25 + (Math.sin(now * 0.002 + i) + 1) * 0.25;
+        ctx.fillStyle = "#f5d9ef";
+        ctx.beginPath();
+        ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+})();
 </script>
 </body>
 </html>
